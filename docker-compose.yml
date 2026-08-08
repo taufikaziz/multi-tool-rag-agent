@@ -1,0 +1,67 @@
+name: multi-tool-rag
+
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: multi-tool-qdrant
+    ports:
+      - "6333:6333"   # REST API
+      - "6334:6334"   # Optional gRPC API
+    volumes:
+      - ./data/qdrant_storage:/qdrant/storage
+    environment:
+      - QDRANT__SERVICE__GRPC_PORT=6334
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333 && echo ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  app:
+    build: .
+    container_name: multi-tool-app
+    ports:
+      - "8000:8000"
+    environment:
+      STORAGE_BACKEND: qdrant
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_COLLECTION: documents
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      # offline/dev: hashing; ganti 'auto'/'st' bila model dense (sentence-transformers) tersedia
+      EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER:-hashing}
+      EMBEDDINGS_FALLBACK: "true"
+      LLM_PROVIDER: ${LLM_PROVIDER:-groq}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      # fallback lokal saat run di Docker Desktop
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      RATE_LIMIT_MAX_REQUESTS: ${RATE_LIMIT_MAX_REQUESTS:-30}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-300}
+      EVAL_USE_LLM_JUDGE: ${EVAL_USE_LLM_JUDGE:-false}
+      EXPERIMENT_DIR: /app/data/experiments
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  web:
+    build: ./web
+    container_name: multi-tool-web
+    ports:
+      - "8080:80"
+    depends_on:
+      - app
+    restart: unless-stopped

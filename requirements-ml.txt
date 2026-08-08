@@ -1,0 +1,2 @@
+# Opsional: embedding dense + eval LLM-judge (membutuhkan torch, ~2GB)
+sentence-transformers>=2.7

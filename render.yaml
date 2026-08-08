@@ -1,0 +1,32 @@
+# Render Blueprint - deploy GRATIS (1 web service, runtime Docker).
+# Cara pakai:
+#   1. Push repo ini ke GitHub (pastikan render.yaml ikut ter-upload).
+#   2. Ganti `repo:` di bawah dengan URL repo kamu.
+#   3. Buka https://render.com -> New -> Blueprint -> pilih repo -> Apply.
+#   4. Isi env var yang `sync: false` di dashboard Render (QDRANT_URL, QDRANT_API_KEY, dll).
+services:
+  - type: web
+    name: multi-tool-rag
+    runtime: docker
+    repo: https://github.com/GANTI_USERNAME/GANTI_NAMA_REPO
+    plan: free
+    dockerfilePath: ./Dockerfile.spaces
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: STORAGE_BACKEND
+        value: qdrant
+      - key: QDRANT_COLLECTION
+        value: documents
+      - key: EMBEDDINGS_PROVIDER
+        value: hashing
+      - key: LLM_PROVIDER
+        value: groq
+      - key: QDRANT_URL
+        sync: false   # contoh: https://xxxx.cloud.qdrant.io
+      - key: QDRANT_API_KEY
+        sync: false   # API key dari dashboard Qdrant Cloud
+      - key: GROQ_API_KEY
+        sync: false   # kunci Groq (console.groq.com)
+      - key: TAVILY_API_KEY
+        sync: false   # opsional: kunci Tavily untuk web search sungguhan

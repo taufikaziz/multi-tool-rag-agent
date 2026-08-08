@@ -1,0 +1,13 @@
+# Runtime inti (dipakai Docker image)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+pydantic-settings>=2.2
+python-dotenv>=1.0
+numpy>=1.26
+httpx>=0.27
+pypdf>=4.0
+
+# LangGraph agent (Fase 2 - F5/F6/F8)
+langgraph>=1.0
+langchain-core>=0.3
